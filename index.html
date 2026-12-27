@@ -78,9 +78,10 @@
   .water-front svg { animation-duration: 17s; animation-direction: reverse; }
   @keyframes drift { to { transform: translateX(-50%); } }
 
-  .tealight { left: var(--x); bottom: calc(var(--gap) + var(--y)); width: var(--s); opacity: 0; }
+  /* Sit on the front wave, not in it. --y is extra lift above the waterline. */
+  .tealight { left: var(--x); bottom: calc(var(--gap) + 15svh + var(--y)); width: var(--s); opacity: 0; }
   .tealight svg { display: block; width: 100%; overflow: visible; animation: float 6s ease-in-out infinite alternate; animation-delay: var(--d); }
-  @keyframes float { from { transform: translateY(-3px) rotate(-1.5deg); } to { transform: translateY(4px) rotate(1.5deg); } }
+  @keyframes float { from { transform: translateY(-5px) rotate(-1.5deg); } to { transform: translateY(-1px) rotate(1.5deg); } }
 
   /* ---------- Slides ---------- */
   main {
@@ -222,12 +223,12 @@
     <g id="candles"></g>
   </svg>
 
-  <div class="tealight on-left" style="--x:7%;--y:16svh;--s:clamp(38px,5vw,64px);--d:-1s"></div>
-  <div class="tealight wide-only on-left" style="--x:22%;--y:11svh;--s:78px;--d:-3s"></div>
-  <div class="tealight wide-only" style="--x:71%;--y:17svh;--s:52px;--d:-2s"></div>
-  <div class="tealight" style="--x:83%;--y:12svh;--s:clamp(44px,6vw,84px);--d:-4s"></div>
-
   <div class="water water-front"></div>
+
+  <div class="tealight on-left" style="--x:7%;--y:10px;--s:clamp(38px,5vw,64px);--d:-1s"></div>
+  <div class="tealight wide-only on-left" style="--x:22%;--y:22px;--s:78px;--d:-3s"></div>
+  <div class="tealight wide-only" style="--x:71%;--y:14px;--s:52px;--d:-2s"></div>
+  <div class="tealight" style="--x:83%;--y:18px;--s:clamp(44px,6vw,84px);--d:-4s"></div>
   <canvas id="particles"></canvas>
 </div>
 
