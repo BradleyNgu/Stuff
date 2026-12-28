@@ -29,6 +29,8 @@
     --art-bottom: max(10svh, 60px);
     --cake: min(44svh, 84vw);
     --art-x: 50%;
+    /* Tall enough that a 1200×100 flag string isn't cropped on a wide screen. */
+    --bunting: max(72px, 11svh, calc(100vw / 12));
   }
 
   * { box-sizing: border-box; margin: 0; }
@@ -46,7 +48,7 @@
   .bg-dusk { background: linear-gradient(var(--plum), #45203f); opacity: 0; }
   .bg-spa { background: linear-gradient(var(--teal-deep), #1b4c4c 45%, var(--teal)); opacity: 0; }
 
-  .bunting { top: 0; left: 0; width: 100%; height: clamp(56px, 11svh, 100px); }
+  .bunting { top: 0; left: 0; width: 100%; height: var(--bunting); overflow: visible; }
 
   .balloon { width: clamp(58px, 9vw, 120px); bottom: calc(var(--gap) + var(--y)); left: var(--x); }
   .balloon svg { display: block; width: 100%; overflow: visible; animation: bob 5s ease-in-out infinite alternate; animation-delay: var(--d); }
@@ -91,7 +93,7 @@
   main > section {
     --above: calc(var(--art-bottom) + var(--cake) * .95 + 8px); /* top of the candle flames */
     position: absolute; top: 0; left: 0; right: 0; bottom: var(--above);
-    padding: calc(clamp(56px, 11svh, 100px) + 6px) max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
+    padding: calc(var(--bunting) + 6px) max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
     display: flex; flex-direction: column; align-items: center; justify-content: center; justify-content: safe center;
     opacity: 0; visibility: hidden; transform: translateY(12px);
     transition: opacity .28s, transform .28s, visibility 0s .28s;
@@ -199,7 +201,7 @@
   <div class="bg bg-dusk"></div>
   <div class="bg bg-spa"></div>
 
-  <svg class="bunting" viewBox="0 0 1200 100" preserveAspectRatio="xMidYMin slice"></svg>
+  <svg class="bunting" viewBox="0 0 1200 100" preserveAspectRatio="xMidYMin meet"></svg>
 
   <div class="balloon" style="--x:5%;--y:27svh;--d:-1s" data-lift="1.25"></div>
   <div class="balloon wide-only" style="--x:17%;--y:15svh;--d:-3s" data-lift="1"></div>
