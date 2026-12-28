@@ -184,11 +184,12 @@
   a:focus-visible { outline: 3px solid var(--butter); outline-offset: 4px; }
 
   @media (max-width: 640px) {
+    :root { --bunting: max(120px, 18svh); }
     .wide-only { display: none; }
   }
   /* Phone held sideways: text on the left, artwork on the right. */
   @media (orientation: landscape) and (max-height: 500px) {
-    :root { --cake: 62svh; --art-x: 78%; }
+    :root { --cake: 62svh; --art-x: 78%; --bunting: max(64px, 22svh); }
     main > section { right: 44%; }
     main > .party { --above: 88px; }
     main > .calm, main > .reveal, main > .watch { --above: 40px; padding-top: 6px; }
@@ -213,7 +214,7 @@
   <div class="bg bg-dusk"></div>
   <div class="bg bg-spa"></div>
 
-  <svg class="bunting" viewBox="0 0 1200 100" preserveAspectRatio="xMidYMin meet"></svg>
+  <svg class="bunting" viewBox="0 0 1200 100" preserveAspectRatio="xMidYMin slice"></svg>
 
   <div class="balloon" style="--x:5%;--y:27svh;--d:-1s" data-lift="1.25"></div>
   <div class="balloon wide-only" style="--x:17%;--y:15svh;--d:-3s" data-lift="1"></div>
