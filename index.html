@@ -268,7 +268,6 @@
     <p class="when">Saturday, January 30<br>1:00 PM at Vettä Nordic Spa</p>
     <div class="countdown" id="countdown"></div>
     <a class="button" id="calendar" href="spa-day.ics">Add to calendar</a>
-    <a class="text-link" id="peek" href="#watch">See what to expect</a>
     <button type="button" class="spot" aria-label="Play Garden by Fujii Kaze">
       <img src="https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e029e16930796a07f1195002389" alt="">
       <p><b>Garden</b><span>Fujii Kaze</span></p>
@@ -712,11 +711,6 @@ if (/Android/i.test(navigator.userAgent)) {
     action: "TEMPLATE", text: SPA_TITLE, dates: `${start}/${start}`, ctz: "America/Toronto", location: SPA_LOCATION,
   });
 }
-$("#peek").addEventListener("click", (e) => {
-  e.preventDefault();
-  goTo(WATCH);
-});
-
 // ---------- Garden, on the spa-day slide ----------
 const PLAY_ICON = '<circle cx="14" cy="14" r="14" fill="#1db954"/><path d="M11 8.5v11l9-5.5z" fill="#121212"/>';
 const PAUSE_ICON = '<circle cx="14" cy="14" r="14" fill="#1db954"/><path d="M10 9h3v10h-3zm5 0h3v10h-3z" fill="#121212"/>';
