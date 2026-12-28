@@ -161,6 +161,18 @@
   }
   .player iframe { display: block; width: 100%; height: 100%; border: 0; }
 
+  .spot {
+    display: flex; align-items: center; gap: 12px; width: min(100%, 280px);
+    margin-top: 2.8svh; padding: 8px 10px 8px 8px; flex: none; border: 0; cursor: pointer;
+    border: 1px solid rgb(255 255 255 / .14); border-radius: 14px;
+    background: rgb(6 28 30 / .45); color: inherit; font: inherit; text-align: left;
+  }
+  .spot img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; }
+  .spot p { min-width: 0; }
+  .spot b { display: block; font-weight: 600; font-size: .95rem; }
+  .spot span { display: block; font-size: .8rem; opacity: .7; }
+  .spot svg { width: 28px; height: 28px; margin-left: auto; flex: none; }
+
   a { color: inherit; touch-action: manipulation; -webkit-tap-highlight-color: rgb(255 220 160 / .25); }
   .button {
     display: inline-block; margin-top: 3.4svh; padding: 14px 28px; border-radius: 999px;
@@ -185,7 +197,7 @@
     .line { font-size: min(6.5vw, 14svh); }
     .button { padding: 10px 24px; }
     .text-link { margin-top: 2px; padding: 8px 16px; }
-    .countdown, .button, .player { margin-top: 2.6svh; }
+    .countdown, .button, .player, .spot { margin-top: 2.6svh; }
     .player { width: min(100%, 72svh); }
     .balloon, .on-left { display: none; }
   }
@@ -257,6 +269,11 @@
     <div class="countdown" id="countdown"></div>
     <a class="button" id="calendar" href="spa-day.ics">Add to calendar</a>
     <a class="text-link" id="peek" href="#watch">See what to expect</a>
+    <button type="button" class="spot" aria-label="Play Garden by Fujii Kaze">
+      <img src="https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e029e16930796a07f1195002389" alt="">
+      <p><b>Garden</b><span>Fujii Kaze</span></p>
+      <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="14" fill="#1db954"/><path d="M11 8.5v11l9-5.5z" fill="#121212"/></svg>
+    </button>
   </section>
 
   <section class="watch" id="watch" data-stop="1" data-name="Before you go">
@@ -501,6 +518,7 @@ function drawParticles(t, dt, now) {
 // ---------- Slides ----------
 const slides = $$("main > section"), stops = slides.map((x) => +x.dataset.stop);
 const WATCH = slides.indexOf(el.watch);
+const spaSlide = slides.indexOf(el.reveal);
 // Milliseconds to go from each slide to the next. The third one blows out the candles and turns the cake to stone.
 const STEP_MS = [900, 1000, 3600, 1500, 1300, 700];
 let index = 0, t = 0, move = null, petals = 1;
@@ -529,8 +547,21 @@ function markDot() {
 
 // The video player loads quietly soon after the page opens, so it never interrupts a transition.
 function loadVideo() {
-  if (!el.player.src) el.player.src = el.player.dataset.src;
+  if (el.player.src) return;
+  el.player.addEventListener("load", () => {
+    el.player.contentWindow.postMessage('{"event":"listening","id":1}', "*");
+  });
+  el.player.src = el.player.dataset.src;
 }
+addEventListener("message", (e) => {
+  if (e.origin !== "https://www.youtube-nocookie.com" && e.origin !== "https://www.youtube.com") return;
+  let data = e.data;
+  if (typeof data === "string") {
+    try { data = JSON.parse(data); } catch { return; }
+  }
+  const state = data && (data.event === "onStateChange" ? data.info : data.info && data.info.playerState);
+  if (state === 1) hushGarden();
+});
 addEventListener("load", () => setTimeout(loadVideo, 2500));
 
 // Leaves a copy of the current picture on top, switches the real scene underneath, then fades the copy away.
@@ -565,6 +596,8 @@ function goTo(i) {
   if (index === WATCH && el.player.src) {
     el.player.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":[]}', "https://www.youtube-nocookie.com");
   }
+  if (i < spaSlide) pauseGarden();
+  else if (index < spaSlide) playGarden();
   index = i;
   if (jump) dissolveTo(stops[i]);
   else move = { from: t, to: stops[i], start: performance.now(), ms };
@@ -619,7 +652,7 @@ addEventListener("touchend", (e) => {
 // Tap or click to go on. Left side goes back. On the last slide, a tap only goes back,
 // so the video isn't skipped by accident. Links, buttons and the player keep their own clicks.
 $("main").addEventListener("click", (e) => {
-  if (performance.now() - swipedAt < 500 || e.target.closest("a, button, .player")) return;
+  if (performance.now() - swipedAt < 500 || e.target.closest("a, button, .player, .spot")) return;
   const back = index > 0 && e.clientX < innerWidth * 0.28;
   if (!back && index >= WATCH) return;
   goTo(back ? index - 1 : index + 1);
@@ -682,6 +715,38 @@ if (/Android/i.test(navigator.userAgent)) {
 $("#peek").addEventListener("click", (e) => {
   e.preventDefault();
   goTo(WATCH);
+});
+
+// ---------- Garden, on the spa-day slide ----------
+const PLAY_ICON = '<circle cx="14" cy="14" r="14" fill="#1db954"/><path d="M11 8.5v11l9-5.5z" fill="#121212"/>';
+const PAUSE_ICON = '<circle cx="14" cy="14" r="14" fill="#1db954"/><path d="M10 9h3v10h-3zm5 0h3v10h-3z" fill="#121212"/>';
+const garden = new Audio("Garden.mp3");
+garden.preload = "auto";
+garden.volume = 0.5;
+function gardenOn() { return !garden.paused && !garden.ended; }
+function showGardenIcon() {
+  $(".spot svg").innerHTML = gardenOn() ? PAUSE_ICON : PLAY_ICON;
+  $(".spot").setAttribute("aria-label", (gardenOn() ? "Pause" : "Play") + " Garden by Fujii Kaze");
+}
+function playGarden() {
+  garden.currentTime = 0;
+  const start = garden.play();
+  if (start) start.catch(() => {});
+}
+function pauseGarden() {
+  garden.pause();
+  garden.currentTime = 0;
+}
+function hushGarden() {
+  garden.pause();
+}
+garden.addEventListener("play", showGardenIcon);
+garden.addEventListener("pause", showGardenIcon);
+garden.addEventListener("ended", showGardenIcon);
+$(".spot").addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (gardenOn()) garden.pause();
+  else garden.play().catch(() => {});
 });
 </script>
 </body>
