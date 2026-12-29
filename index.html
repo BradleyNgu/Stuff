@@ -523,6 +523,139 @@ const spaSlide = slides.indexOf(el.reveal);
 const STEP_MS = [900, 1000, 3600, 1500, 1300, 700];
 let index = 0, t = 0, move = null, petals = 1;
 
+// ---------- Slide sound effects ----------
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let actx = null, sfxOut = null, sfxVoices = [], heardBirthday = false, noiseBuf = null, sfxTimer = 0;
+const sfxClip = {
+  blow: new Audio("sfx-blow.wav"),
+  inhale: new Audio("sfx-inhale.wav"),
+  exhale: new Audio("sfx-exhale.wav"),
+};
+Object.values(sfxClip).forEach((a) => { a.preload = "auto"; a.volume = 0.18; });
+
+function audio() {
+  if (!AudioCtx) return null;
+  if (!actx) {
+    actx = new AudioCtx();
+    sfxOut = actx.createGain();
+    sfxOut.gain.value = 0.18;
+    sfxOut.connect(actx.destination);
+  }
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+
+function pinkNoise(ctx, seconds) {
+  const n = Math.floor(ctx.sampleRate * seconds);
+  const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+  for (let i = 0; i < n; i++) {
+    const w = Math.random() * 2 - 1;
+    b0 = 0.99886 * b0 + w * 0.0555179;
+    b1 = 0.99332 * b1 + w * 0.0750759;
+    b2 = 0.96900 * b2 + w * 0.1538520;
+    b3 = 0.86650 * b3 + w * 0.3104856;
+    b4 = 0.55000 * b4 + w * 0.5329522;
+    b5 = -0.7616 * b5 - w * 0.0168980;
+    d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11;
+    b6 = w * 0.115926;
+  }
+  return buf;
+}
+
+function stopSfx() {
+  clearTimeout(sfxTimer);
+  for (const n of sfxVoices) {
+    try { n.stop(); } catch {}
+  }
+  sfxVoices = [];
+  for (const a of Object.values(sfxClip)) {
+    a.pause();
+    a.currentTime = 0;
+  }
+}
+
+function tone(ctx, type, freq, t, attack, hold, vol) {
+  const o = ctx.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + hold);
+  o.connect(g).connect(sfxOut);
+  o.start(t);
+  o.stop(t + hold + 0.02);
+  sfxVoices.push(o);
+}
+
+function sfxParty(ctx) {
+  const t0 = ctx.currentTime;
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuf || (noiseBuf = pinkNoise(ctx, 4));
+  const bp = ctx.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.frequency.value = 2800;
+  bp.Q.value = 0.6;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(0.55, t0 + 0.018);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28);
+  src.connect(bp).connect(g).connect(sfxOut);
+  src.start(t0);
+  src.stop(t0 + 0.3);
+  sfxVoices.push(src);
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+    tone(ctx, "triangle", f, t0 + i * 0.045, 0.02, 0.5, 0.16);
+  });
+}
+
+function sfxWish(ctx) {
+  const t0 = ctx.currentTime;
+  [392, 523.25, 659.25, 783.99, 987.77].forEach((f, i) => {
+    const t = t0 + i * 0.11;
+    tone(ctx, "sine", f, t, 0.03, 1.7, 0.18);
+    tone(ctx, "sine", f * 2.003, t, 0.03, 1.15, 0.05);
+  });
+}
+
+function playClip(name) {
+  const a = sfxClip[name];
+  a.currentTime = 0;
+  const start = a.play();
+  if (start) start.catch(() => {});
+}
+
+function playSlideSound(from, to, jump) {
+  const dest = slides[to] && slides[to].dataset.name;
+  const src = slides[from] && slides[from].dataset.name;
+  const ctx = audio();
+  if (!ctx) return;
+  const blowing = src === "Blow out the candles" && to > from && !jump;
+  // Wish can overlap the birthday pop on the first tap; the blow can finish before the inhale.
+  if (dest !== "Make a wish" && !blowing) stopSfx();
+  if (blowing) {
+    stopSfx();
+    playClip("blow");
+    if (dest === "Deep breath in") sfxTimer = setTimeout(() => playClip("inhale"), 1650);
+    return;
+  }
+  if (dest === "Happy birthday") sfxParty(ctx);
+  else if (dest === "Make a wish") sfxWish(ctx);
+  else if (dest === "Deep breath in") playClip("inhale");
+  else if (dest === "And slowly out") playClip("exhale");
+  else if (dest === "Blow out the candles" && jump) playClip("blow");
+}
+
+addEventListener("pointerdown", () => {
+  audio();
+  if (index === 0 && !heardBirthday) {
+    heardBirthday = true;
+    playSlideSound(0, 0, false);
+  }
+}, { passive: true });
+
 const dots = slides.map((slide, i) => {
   const b = document.createElement("button");
   b.type = "button";
@@ -598,7 +731,9 @@ function goTo(i) {
   }
   if (i < spaSlide) pauseGarden();
   else if (index < spaSlide) playGarden();
+  const from = index;
   index = i;
+  playSlideSound(from, i, jump);
   if (jump) dissolveTo(stops[i]);
   else move = { from: t, to: stops[i], start: performance.now(), ms };
   // Old words leave straight away. New ones wait until the scene is nearly there.
